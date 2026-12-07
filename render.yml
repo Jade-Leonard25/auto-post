@@ -1,42 +1,64 @@
-services:                       # list of things Render should run
-  - type: web                   # a web service (n8n has a web page, so it's "web")
-    name: n8n                   # the name shown in your Render dashboard
-    runtime: image              # "run a ready-made Docker image" (no build step)
+databases:
+  - name: n8n-db
+    plan: basic-256mb          # free Postgres expires after 30 days
+    databaseName: n8n
+    user: n8n
+
+services:
+  - type: web
+    name: n8n
+    runtime: image
     image:
-      url: docker.io/n8nio/n8n:2.49.8   # the official n8n image; this is the version you run locally
-    plan: free                  # free instance (sleeps when idle)
-    envVars:                    # settings passed to n8n
+      url: docker.io/n8nio/n8n:latest   # pin a version once it works
+    plan: starter                        # 512 MB; use a bigger plan if it still crashes
+    healthCheckPath: /healthz
+    envVars:
+      # networking
       - key: N8N_PORT
-        value: "10000"          # the port n8n listens on (Render expects 10000 by default)
-      - key: N8N_LISTEN_ADDRESS
-        value: "0.0.0.0"         # bind publicly so Render's health check can reach n8n
-      - key: NODE_OPTIONS
-        value: "--max-old-space-size=320"
+        value: "10000"
       - key: N8N_PROTOCOL
-        value: https            # Render serves your site over https
-      - key: GENERIC_TIMEZONE
-        value: UTC              # change to your timezone so schedules fire at the right hour
-      - key: N8N_UNVERIFIED_PACKAGES_ENABLED
+        value: https
+      - key: N8N_HOST
+        sync: false                      # your-service.onrender.com
+      - key: WEBHOOK_URL
+        sync: false                      # https://your-service.onrender.com/
+      - key: N8N_PROXY_HOPS
+        value: "1"                       # n8n sits behind Render's proxy
+
+      # secrets and database
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true              # never change this after first deploy
+      - key: DB_TYPE
+        value: postgresdb
+      - key: DB_POSTGRESDB_HOST
+        fromDatabase: { name: n8n-db, property: host }
+      - key: DB_POSTGRESDB_PORT
+        fromDatabase: { name: n8n-db, property: port }
+      - key: DB_POSTGRESDB_DATABASE
+        fromDatabase: { name: n8n-db, property: database }
+      - key: DB_POSTGRESDB_USER
+        fromDatabase: { name: n8n-db, property: user }
+      - key: DB_POSTGRESDB_PASSWORD
+        fromDatabase: { name: n8n-db, property: password }
+
+      # memory (fixes the heap crash on 512 MB)
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=400
+      - key: EXECUTIONS_DATA_PRUNE
         value: "true"
+      - key: EXECUTIONS_DATA_MAX_AGE
+        value: "168"
+
+      # settings
+      - key: GENERIC_TIMEZONE
+        value: Asia/Manila
+
+      # deprecation warnings: pin today's behavior
+      - key: N8N_UNVERIFIED_PACKAGES_ENABLED
+        value: "false"
       - key: N8N_RUNNERS_TASK_TIMEOUT
         value: "300"
       - key: N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES
         value: "2147483648"
       - key: N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES
         value: "5000"
-      - key: N8N_ENCRYPTION_KEY
-        generateValue: true     # Render makes a random secret that encrypts your saved credentials
-      - key: DB_TYPE
-        value: postgresdb       # use Postgres (Neon) instead of SQLite
-      - key: DB_POSTGRESDB_HOST
-        sync: false             # "ask me for this when deploying" (so secrets aren't in GitHub)
-      - key: DB_POSTGRESDB_PORT
-        value: "5432"           # standard Postgres port
-      - key: DB_POSTGRESDB_DATABASE
-        sync: false
-      - key: DB_POSTGRESDB_USER
-        sync: false
-      - key: DB_POSTGRESDB_PASSWORD
-        sync: false
-      - key: DB_POSTGRESDB_SSL_ENABLED
-        value: "true"           # Neon requires an encrypted connection
