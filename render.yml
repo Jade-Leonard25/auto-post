@@ -1,0 +1,30 @@
+services:                       # list of things Render should run
+  - type: web                   # a web service (n8n has a web page, so it's "web")
+    name: n8n                   # the name shown in your Render dashboard
+    runtime: image              # "run a ready-made Docker image" (no build step)
+    image:
+      url: docker.io/n8nio/n8n:2.49.8   # the official n8n image; this is the version you run locally
+    plan: free                  # free instance (sleeps when idle)
+    envVars:                    # settings passed to n8n
+      - key: N8N_PORT
+        value: "10000"          # the port n8n listens on (Render expects 10000 by default)
+      - key: N8N_PROTOCOL
+        value: https            # Render serves your site over https
+      - key: GENERIC_TIMEZONE
+        value: UTC              # change to your timezone so schedules fire at the right hour
+      - key: N8N_ENCRYPTION_KEY
+        generateValue: true     # Render makes a random secret that encrypts your saved credentials
+      - key: DB_TYPE
+        value: postgresdb       # use Postgres (Neon) instead of SQLite
+      - key: DB_POSTGRESDB_HOST
+        sync: false             # "ask me for this when deploying" (so secrets aren't in GitHub)
+      - key: DB_POSTGRESDB_PORT
+        value: "5432"           # standard Postgres port
+      - key: DB_POSTGRESDB_DATABASE
+        sync: false
+      - key: DB_POSTGRESDB_USER
+        sync: false
+      - key: DB_POSTGRESDB_PASSWORD
+        sync: false
+      - key: DB_POSTGRESDB_SSL_ENABLED
+        value: "true"           # Neon requires an encrypted connection
