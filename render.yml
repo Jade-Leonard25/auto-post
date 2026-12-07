@@ -8,10 +8,20 @@ services:                       # list of things Render should run
     envVars:                    # settings passed to n8n
       - key: N8N_PORT
         value: "10000"          # the port n8n listens on (Render expects 10000 by default)
+      - key: N8N_LISTEN_ADDRESS
+        value: "0.0.0.0"         # bind publicly so Render's health check can reach n8n
       - key: N8N_PROTOCOL
         value: https            # Render serves your site over https
       - key: GENERIC_TIMEZONE
         value: UTC              # change to your timezone so schedules fire at the right hour
+      - key: N8N_UNVERIFIED_PACKAGES_ENABLED
+        value: "true"
+      - key: N8N_RUNNERS_TASK_TIMEOUT
+        value: "300"
+      - key: N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES
+        value: "2147483648"
+      - key: N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES
+        value: "5000"
       - key: N8N_ENCRYPTION_KEY
         generateValue: true     # Render makes a random secret that encrypts your saved credentials
       - key: DB_TYPE
