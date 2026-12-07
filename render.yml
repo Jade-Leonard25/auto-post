@@ -10,6 +10,8 @@ services:                       # list of things Render should run
         value: "10000"          # the port n8n listens on (Render expects 10000 by default)
       - key: N8N_LISTEN_ADDRESS
         value: "0.0.0.0"         # bind publicly so Render's health check can reach n8n
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=320"
       - key: N8N_PROTOCOL
         value: https            # Render serves your site over https
       - key: GENERIC_TIMEZONE
